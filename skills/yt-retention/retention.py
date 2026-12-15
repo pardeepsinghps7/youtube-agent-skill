@@ -17,33 +17,57 @@ It reports three things, because they are three different problems with three di
 With --transcript it prints what you were saying at each cliff, which is the only version of this
 report you can act on without scrubbing the video yourself.
 """
-import csv, json, os, re, sys
+import csv, io, json, os, re, sys
+
+# --- safety helpers: local files only, bounded size, clean errors instead of tracebacks ---
+MAX_BYTES = 25 * 1024 * 1024  # refuse inputs over 25 MB
+MAX_LINES = 5000              # refuse absurdly long batch files
+
+def die(msg, code=2):
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+def read_text(path):
+    """Read a local text file: must be a regular file under MAX_BYTES. Never executes anything."""
+    if not os.path.isfile(path): die(f"{path!r} is not a readable file")
+    if os.path.getsize(path) > MAX_BYTES: die(f"{path!r} is larger than {MAX_BYTES // 1048576} MB")
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+def opt(args, name, cast=str, default=None, lo=None, hi=None):
+    """Value of a --flag, validated. Missing value or out-of-range input exits with a clear message."""
+    if name not in args: return default
+    i = args.index(name)
+    if i + 1 >= len(args) or args[i + 1].startswith("--"): die(f"{name} needs a value")
+    try: v = cast(args[i + 1])
+    except ValueError: die(f"{name} got {args[i + 1]!r}, which is not valid here")
+    if lo is not None and v < lo: die(f"{name} must be at least {lo}")
+    if hi is not None and v > hi: die(f"{name} must be at most {hi}")
+    return v
 
 def load_csv(path):
     rows = []
-    with open(path, newline="", encoding="utf-8-sig", errors="replace") as fh:
-        for r in csv.reader(fh):
-            nums = []
-            for c in r:
-                c = c.strip().replace("%", "").replace(",", "")
-                try: nums.append(float(c))
-                except ValueError: nums.append(None)
-            vals = [n for n in nums if n is not None]
-            if len(vals) >= 2: rows.append((vals[0], vals[1]))
+    for r in csv.reader(io.StringIO(read_text(path), newline="")):
+        nums = []
+        for c in r:
+            c = c.strip().replace("%", "").replace(",", "")
+            try: nums.append(float(c))
+            except ValueError: nums.append(None)
+        vals = [n for n in nums if n is not None and n == n and abs(n) != float("inf")]
+        if len(vals) >= 2: rows.append((vals[0], vals[1]))
     return rows
 
 def main():
     a = sys.argv[1:]
     as_json = "--json" in a; a = [x for x in a if x != "--json"]
-    tr = a[a.index("--transcript") + 1] if "--transcript" in a else None
-    files = [x for x in a if not x.startswith("--") and x != tr]
+    tr = opt(a, "--transcript")
+    dur = opt(a, "--duration", float, None, lo=1, hi=86400)
+    files = [x for x in a if not x.startswith("--") and x != tr and not re.match(r"^[\d.]+$", x)]
     if not files or not os.path.exists(files[0]): print(__doc__); sys.exit(1)
     rows = load_csv(files[0])
     if len(rows) < 8: print("could not read at least 8 data points from that csv"); sys.exit(1)
     xs = [r[0] for r in rows]; ys = [r[1] for r in rows]
     pct_axis = max(xs) <= 100.5
-    dur = None
-    if "--duration" in a: dur = float(a[a.index("--duration") + 1])
     def at(x): return (x / 100.0 * dur) if (pct_axis and dur) else x
     start = ys[0] or 100.0
     # HOOK: the first 30 seconds, or the first 10% when the axis is a percentage and we have no duration
@@ -62,7 +86,8 @@ def main():
     mid = [d for d, x0, _, _ in [(r[0], r[1], r[2], r[3]) for r in drops] if x0 > cutoff]
     slide = sum(mid) / len(mid) if mid else 0
     said = {}
-    if tr and os.path.exists(tr):
+    if tr and not os.path.isfile(tr): die(f"--transcript {tr!r} is not a readable file")
+    if tr:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yt-edit"))
         from deadair import load as load_cues
         cues = load_cues(tr)

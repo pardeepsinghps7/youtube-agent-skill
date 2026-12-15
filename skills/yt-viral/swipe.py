@@ -18,8 +18,35 @@ about the words on screen, not a claim about why the video worked.
 """
 import json, os, re, statistics, sys
 
+# --- safety helpers: local files only, bounded size, clean errors instead of tracebacks ---
+MAX_BYTES = 25 * 1024 * 1024  # refuse inputs over 25 MB
+MAX_LINES = 5000              # refuse absurdly long batch files
+
+def die(msg, code=2):
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+def read_text(path):
+    """Read a local text file: must be a regular file under MAX_BYTES. Never executes anything."""
+    if not os.path.isfile(path): die(f"{path!r} is not a readable file")
+    if os.path.getsize(path) > MAX_BYTES: die(f"{path!r} is larger than {MAX_BYTES // 1048576} MB")
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+def opt(args, name, cast=str, default=None, lo=None, hi=None):
+    """Value of a --flag, validated. Missing value or out-of-range input exits with a clear message."""
+    if name not in args: return default
+    i = args.index(name)
+    if i + 1 >= len(args) or args[i + 1].startswith("--"): die(f"{name} needs a value")
+    try: v = cast(args[i + 1])
+    except ValueError: die(f"{name} got {args[i + 1]!r}, which is not valid here")
+    if lo is not None and v < lo: die(f"{name} must be at least {lo}")
+    if hi is not None and v > hi: die(f"{name} must be at most {hi}")
+    return v
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-FORMULAS = json.load(open(os.path.join(HERE, "..", "yt-script", "hooks.json")))["hooks"]
+with open(os.path.join(HERE, "..", "yt-script", "hooks.json"), encoding="utf-8") as _fh:
+    FORMULAS = json.load(_fh)["hooks"]
 
 def classify(title):
     scored = []
@@ -32,25 +59,35 @@ def classify(title):
 def main():
     a = sys.argv[1:]
     as_json = "--json" in a; a = [x for x in a if x != "--json"]
-    lo = float(a[a.index("--min") + 1]) if "--min" in a else 1.5
+    lo = opt(a, "--min", float, 1.5, lo=0, hi=1000)
     files = [x for x in a if not x.startswith("--") and not re.match(r"^[\d.]+$", x)]
     if not files or not os.path.exists(files[0]): print(__doc__); sys.exit(1)
-    rows = json.load(open(files[0]))
+    try: rows = json.loads(read_text(files[0]))
+    except ValueError as e: die(f"{files[0]!r} is not valid JSON ({e})")
     if isinstance(rows, dict): rows = rows.get("videos", [])
+    if not isinstance(rows, list): die("expected a list of videos")
+    rows = [r for r in rows if isinstance(r, dict)]
+    if len(rows) > 50000: die("more than 50,000 videos in one file")
+    def views_of(v):
+        try:
+            n = float(v.get("views", 0) or 0)
+            return n if n >= 0 and n == n and n != float("inf") else 0.0
+        except (TypeError, ValueError):
+            return 0.0
     by = {}
-    for r in rows: by.setdefault(r.get("channel", "?"), []).append(r)
+    for r in rows: by.setdefault(str(r.get("channel", "?")), []).append(r)
     out, thin = [], []
     for ch, vids in by.items():
-        views = [float(v.get("views", 0) or 0) for v in vids]
+        views = [views_of(v) for v in vids]
         med = statistics.median(views) if views else 0
         if len(vids) < 4:
             thin.append((ch, len(vids)))
             continue
         for v in vids:
-            m = (float(v.get("views", 0) or 0) / med) if med else 0
-            out.append({"channel": ch, "title": v.get("title", ""), "views": int(v.get("views", 0) or 0),
+            m = (views_of(v) / med) if med else 0
+            out.append({"channel": str(ch), "title": str(v.get("title", "")), "views": int(views_of(v)),
                         "median": int(med), "multiple": round(m, 2),
-                        "formula": classify(v.get("title", "")), "url": v.get("url", "")})
+                        "formula": classify(str(v.get("title", ""))), "url": str(v.get("url", ""))})
     out = [r for r in out if r["multiple"] >= lo]
     out.sort(key=lambda r: -r["multiple"])
     if as_json: print(json.dumps({"outliers": out, "skipped_thin_channels": thin}, indent=1)); return
