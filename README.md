@@ -1,7 +1,9 @@
 # The YouTube agent skill
 
-Eleven Claude skills that run a YouTube channel. Free, MIT, no signup, no API key, nothing to
-connect.
+[![test](https://github.com/pardeepsinghps7/youtube-agent-skill/actions/workflows/test.yml/badge.svg)](https://github.com/pardeepsinghps7/youtube-agent-skill/actions/workflows/test.yml)
+
+Fourteen Claude skills that run a YouTube channel and help it earn. Free, MIT, no signup, no API
+key, nothing to connect. Maintained by [Pardeep Singh](https://github.com/pardeepsinghps7).
 
 One of them writes your script off 21 hook formulas and scores the hook before you waste a take on
 it. One lints the title and the thumbnail as a single pairing, because writing them separately is
@@ -10,6 +12,11 @@ and tells you the exact second people left and what you were saying when they di
 transcript into an edit decision list. One finds the Shorts already hiding inside a long video. One
 goes and finds what is working in your niche and ranks it by how far each video beat its own
 channel, not by how big the channel is.
+
+And three that help the channel make money: one prices a brand deal from your own recent views and
+writes the pitch, one works out which revenue stream fits your channel now and plans the next 90
+days, and one turns each finished video into a newsletter, a blog post and social posts that send
+people back to it.
 
 **Nothing gets published until you do it.** These skills write. You upload.
 
@@ -20,7 +27,7 @@ Paste this into Claude:
 ```
 https://github.com/pardeepsinghps7/youtube-agent-skill
 
-Install this skill, then confirm /yt-script works.
+Install these skills, then confirm /yt-script works.
 ```
 
 Or do it yourself, in Claude Code:
@@ -38,7 +45,7 @@ Or as a plugin:
 ```
 
 Project-local instead of global: copy the same folders into your repo's `.claude/skills/`. No Claude
-Code at all? Paste any single `SKILL.md` at the top of a chat and it runs as a mode. You lose the six
+Code at all? Paste any single `SKILL.md` at the top of a chat and it runs as a mode. You lose the seven
 Python tools, which is most of the point of `/yt-script`, `/yt-retention` and `/yt-edit`, but the
 rest works.
 
@@ -47,7 +54,7 @@ Then spend ten minutes on [`templates/voice.md`](templates/voice.md). Copy it to
 my voice.md from these". Every skill reads that file. It matters more here than anywhere else,
 because you have to say the words out loud.
 
-## The eleven
+## The fourteen
 
 | command | what it does |
 | --- | --- |
@@ -62,8 +69,11 @@ because you have to say the words out loud.
 | `/yt-seo` | The description, the tags that are worth having, and the three queries this should win. |
 | `/yt-chapters` | Chapters from a transcript, validated against YouTube's own rules so they render. |
 | `/yt-audit` | The whole channel, ending in ONE fix rather than twenty. |
+| `/yt-sponsor` | A media kit, a rate card from your own median views, and a sponsor pitch under 150 words. |
+| `/yt-monetize` | Which revenue stream fits your channel now, checked against YouTube's live Partner Program rules, and a 90-day plan. |
+| `/yt-repurpose` | One finished video into a newsletter, a blog post, social posts and a community post, in your voice. |
 
-## The six tools
+## The seven tools
 
 Every one of these runs on a clean Python 3 with no dependencies. They are the reason the skills are
 not just prompts.
@@ -75,7 +85,10 @@ python3 skills/yt-edit/deadair.py transcript.srt               # edit decision l
 python3 skills/yt-chapters/chapters.py transcript.srt          # validated chapters
 python3 skills/yt-retention/retention.py retention.csv         # where they left, and why
 python3 skills/yt-viral/swipe.py collected.json --min 2.0      # outliers by own-channel multiple
+python3 skills/yt-sponsor/ratecard.py --views 1200,950,3100 --cpm 20-35  # sponsorship rate card
 ```
+
+Run the tests with `python3 -m unittest discover -s tests -v`.
 
 ## The fine print
 
@@ -99,15 +112,35 @@ its views.
 **`/yt-viral` reads, it does not scrape.** Public listings only. It never logs in as you and never
 touches your credentials.
 
+**`ratecard.py` never picks your CPM.** You choose the rate per 1,000 views; the tool does the
+arithmetic on your median views. A made-up CPM is a made-up price.
+
+**Disclose every paid deal.** `/yt-sponsor` and `/yt-monetize` remind you to tick YouTube's paid
+promotion box and say it on camera. That keeps the channel inside YouTube's policies and the
+advertising rules where you live.
+
 **Tags barely matter** and this pack says so instead of selling you a tag generator.
 
 **Nothing invents a number.** If a skill wants a figure it does not have, it asks you for it or
 writes the line without it.
 
+## Safety
+
+The tools read only the file you give them, never touch the network, never ask for a login, and
+refuse oversized or malformed input with a clear message. See [SECURITY.md](SECURITY.md) for the
+details and how to report a problem privately.
+
+## Support this project
+
+If these skills help your channel, you can support the work:
+
+- Star the repo so other creators find it.
+- <!-- Add your sponsor, Buy Me a Coffee, Gumroad or Patreon link here -->
+- For custom skills, setup help or channel consulting, open an issue titled "Hire".
+
 ## Licence
 
-MIT. Use it, change it, ship it.
+MIT. Use it, change it, ship it. See [LICENSE](LICENSE).
 
-Originally created by Jake Schincariol
-([jakeschincariol/youtube-agent-skill](https://github.com/jakeschincariol/youtube-agent-skill)).
-This copy is maintained by [pardeepsinghps7](https://github.com/pardeepsinghps7).
+Maintained by [Pardeep Singh](https://github.com/pardeepsinghps7). Based on the original
+[youtube-agent-skill](https://github.com/jakeschincariol/youtube-agent-skill) by Jake Schincariol.

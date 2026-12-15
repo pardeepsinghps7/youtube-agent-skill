@@ -14,6 +14,32 @@ tail, a mobile one can lose the subject.
 """
 import json, re, sys, os
 
+# --- safety helpers: local files only, bounded size, clean errors instead of tracebacks ---
+MAX_BYTES = 25 * 1024 * 1024  # refuse inputs over 25 MB
+MAX_LINES = 5000              # refuse absurdly long batch files
+
+def die(msg, code=2):
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+def read_text(path):
+    """Read a local text file: must be a regular file under MAX_BYTES. Never executes anything."""
+    if not os.path.isfile(path): die(f"{path!r} is not a readable file")
+    if os.path.getsize(path) > MAX_BYTES: die(f"{path!r} is larger than {MAX_BYTES // 1048576} MB")
+    with open(path, encoding="utf-8-sig", errors="replace") as fh:
+        return fh.read()
+
+def opt(args, name, cast=str, default=None, lo=None, hi=None):
+    """Value of a --flag, validated. Missing value or out-of-range input exits with a clear message."""
+    if name not in args: return default
+    i = args.index(name)
+    if i + 1 >= len(args) or args[i + 1].startswith("--"): die(f"{name} needs a value")
+    try: v = cast(args[i + 1])
+    except ValueError: die(f"{name} got {args[i + 1]!r}, which is not valid here")
+    if lo is not None and v < lo: die(f"{name} must be at least {lo}")
+    if hi is not None and v > hi: die(f"{name} must be at most {hi}")
+    return v
+
 DESKTOP, MOBILE, HARD = 60, 40, 100
 VAGUE = {"amazing","incredible","insane","crazy","huge","massive","ultimate","best","powerful",
          "secret","revolutionary","mindblowing","epic","perfect","complete","everything"}
@@ -65,11 +91,13 @@ def show(r):
 def main():
     a = sys.argv[1:]
     as_json = "--json" in a; a = [x for x in a if x != "--json"]
-    thumb = a[a.index("--thumb") + 1] if "--thumb" in a else None
+    thumb = opt(a, "--thumb")
     if "--title" in a:
-        rows = [check(a[a.index("--title") + 1], thumb)]
+        rows = [check(opt(a, "--title"), thumb)]
     elif a and os.path.exists(a[0]):
-        rows = [check(l, thumb) for l in open(a[0]).read().splitlines() if l.strip()]
+        lines = [l for l in read_text(a[0]).splitlines() if l.strip()]
+        if len(lines) > MAX_LINES: die(f"more than {MAX_LINES} titles in one file")
+        rows = [check(l[:500], thumb) for l in lines]
     else:
         print(__doc__); sys.exit(1)
     rows.sort(key=lambda r: -r["score"])

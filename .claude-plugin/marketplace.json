@@ -1,12 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "youtube-agent-skill",
-  "description": "The YouTube agent skill pack for Claude",
-  "owner": { "name": "Pardeep Singh", "url": "https://github.com/pardeepsinghps7" },
+  "description": "The YouTube creator skill pack for Claude, by Pardeep Singh",
+  "owner": {
+    "name": "Pardeep Singh",
+    "url": "https://github.com/pardeepsinghps7"
+  },
   "plugins": [
     {
       "name": "youtube-agent",
-      "description": "Eleven Claude skills that run a YouTube channel, including a scored hook panel, a title and thumbnail linter, an edit decision list, a retention reader and a virality engine.",
+      "description": "Fourteen Claude skills that run and monetize a YouTube channel, including a scored hook panel, a title and thumbnail linter, an edit decision list, a retention reader, a virality engine, sponsorship rate cards and a monetization planner.",
       "source": "./",
       "category": "productivity",
       "homepage": "https://github.com/pardeepsinghps7/youtube-agent-skill"
