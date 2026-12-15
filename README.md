@@ -18,7 +18,7 @@ channel, not by how big the channel is.
 Paste this into Claude:
 
 ```
-https://github.com/Jakeschincariol/youtube-agent-skill
+https://github.com/pardeepsinghps7/youtube-agent-skill
 
 Install this skill, then confirm /yt-script works.
 ```
@@ -26,14 +26,14 @@ Install this skill, then confirm /yt-script works.
 Or do it yourself, in Claude Code:
 
 ```bash
-git clone https://github.com/Jakeschincariol/youtube-agent-skill.git
+git clone https://github.com/pardeepsinghps7/youtube-agent-skill.git
 cp -r youtube-agent-skill/skills/yt-* ~/.claude/skills/
 ```
 
 Or as a plugin:
 
 ```
-/plugin marketplace add Jakeschincariol/youtube-agent-skill
+/plugin marketplace add pardeepsinghps7/youtube-agent-skill
 /plugin install youtube-agent
 ```
 
@@ -107,3 +107,7 @@ writes the line without it.
 ## Licence
 
 MIT. Use it, change it, ship it.
+
+Originally created by Jake Schincariol
+([jakeschincariol/youtube-agent-skill](https://github.com/jakeschincariol/youtube-agent-skill)).
+This copy is maintained by [pardeepsinghps7](https://github.com/pardeepsinghps7).
