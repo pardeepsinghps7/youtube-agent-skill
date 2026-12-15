@@ -1,6 +1,7 @@
 # The YouTube agent skill
 
 [![test](https://github.com/pardeepsinghps7/youtube-agent-skill/actions/workflows/test.yml/badge.svg)](https://github.com/pardeepsinghps7/youtube-agent-skill/actions/workflows/test.yml)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/pardeepsin0)
 
 Fourteen Claude skills that run a YouTube channel and help it earn. Free, MIT, no signup, no API
 key, nothing to connect. Maintained by [Pardeep Singh](https://github.com/pardeepsinghps7).
@@ -135,7 +136,7 @@ details and how to report a problem privately.
 If these skills help your channel, you can support the work:
 
 - Star the repo so other creators find it.
-- <!-- Add your sponsor, Buy Me a Coffee, Gumroad or Patreon link here -->
+- [Buy me a coffee](https://buymeacoffee.com/pardeepsin0). Every coffee goes into building new skills.
 - For custom skills, setup help or channel consulting, open an issue titled "Hire".
 
 ## Licence
